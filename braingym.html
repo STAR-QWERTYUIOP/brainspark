@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Brainspark</title>
+<script src="/emoji.js"></script><script src="/perf.js"></script><script src="/highlights.js" data-game="braingym"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f1e9;--card:#fffaf3;--ink:#2d2a3e;--mute:#7a7488;--line:#e6ddd0;--acc:#5b6cf0;--acc2:#ee8b6a;
+--mem:#8a6cf0;--spd:#ee8b6a;--log:#3fae9a;--mat:#e2a93b;--good:#3fae9a;--bad:#e0636b;--r:22px;--sh:0 6px 24px -10px rgba(60,45,90,.25)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Lexend,system-ui,sans-serif}
+body{overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+#app{max-width:880px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 18px 40px;min-height:100%}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.logo{font-weight:700;font-size:22px;letter-spacing:-.02em;flex:1;display:flex;align-items:center;gap:10px}
+.dot{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff7,transparent 45%),linear-gradient(135deg,var(--acc),var(--mem))}
+.ib{width:44px;height:44px;border-radius:14px;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;font-size:18px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:20px}
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+h1{font-size:30px;margin:0 0 6px;letter-spacing:-.02em;font-weight:600}
+h2{font-size:18px;margin:0 0 12px;font-weight:600}
+.sub{color:var(--mute);font-size:14px;line-height:1.5;margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 24px;border-radius:999px;background:var(--acc);color:#fff;font-weight:600;font-size:16px;box-shadow:0 8px 20px -8px var(--acc);transition:transform .15s}
+.btn:active{transform:scale(.97)}.btn.ghost{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.chip{padding:8px 14px;border-radius:999px;font-size:13px;background:var(--bg);display:flex;gap:6px;align-items:center}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.age{font-size:64px;font-weight:600;line-height:1;letter-spacing:-.04em}
+.skills{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.sk .bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:8px}.sk .bar b{display:block;height:100%;border-radius:9px}
+.sk small{color:var(--mute);font-size:12px}.sk div.v{font-weight:600;font-size:20px}
+.grid8{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gcard{text-align:left;padding:16px;border-radius:18px;background:var(--card);box-shadow:var(--sh);min-height:110px;display:flex;flex-direction:column;gap:6px;transition:transform .15s}
+.gcard:hover{transform:translateY(-2px)}.gcard b{font-size:15px}.gcard span{font-size:12px;color:var(--mute)}
+.tag{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+section{margin-top:18px}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.ach div{padding:12px 14px;border-radius:16px;background:var(--bg);font-size:13px;opacity:.5}.ach div.on{opacity:1;background:#eef0ff}
+.ach b{display:block;font-size:14px;margin-bottom:2px}
+/* game */
+#game{display:none;flex-direction:column;min-height:calc(100vh - 60px)}
+.hud{display:flex;align-items:center;gap:12px}
+.hud .nm{flex:1;font-weight:600}.hud .sc{font-weight:600;font-size:20px;min-width:60px;text-align:right}
+.tbar{height:10px;border-radius:9px;background:var(--line);margin:12px 0 6px;overflow:hidden}.tbar b{display:block;height:100%;background:var(--acc);border-radius:9px;width:100%}
+.prompt{text-align:center;min-height:56px;font-size:18px;color:var(--mute);margin:10px 0;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.stage{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:10px 0}
+.board{display:grid;gap:10px;width:100%;max-width:420px}
+.tile{aspect-ratio:1;border-radius:18px;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;font-size:30px;font-weight:600;transition:background .2s,transform .15s}
+.tile:active{transform:scale(.95)}.tile.lit{background:var(--acc)}.tile.ok{background:var(--good);color:#fff}.tile.bad{background:var(--bad);color:#fff}
+.tile.sel{background:#dfe3ff;box-shadow:0 0 0 3px var(--acc) inset}.tile.cur{outline:3px dashed var(--acc2);outline-offset:2px}
+.tile.gone{visibility:hidden}.tile.back{background:linear-gradient(135deg,#dcd6ff,#cfe9e3)}
+.opts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;width:100%;max-width:460px}
+.opt{min-height:68px;border-radius:20px;background:var(--card);box-shadow:var(--sh);font-size:24px;font-weight:600;position:relative;transition:transform .12s}
+.opt:active{transform:scale(.96)}.opt kbd{position:absolute;top:8px;left:12px;font-size:11px;color:var(--mute);font-family:inherit}
+.big{font-size:52px;font-weight:600;letter-spacing:-.02em;text-align:center}
+.seq{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.seq span{min-width:62px;height:62px;padding:0 10px;border-radius:16px;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;font-size:24px;font-weight:600}
+.seq span.q{background:#eef0ff;color:var(--acc)}
+.scales{max-width:100%;display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.fb{height:28px;font-weight:600;text-align:center}
+.flash-ok{color:var(--good)}.flash-bad{color:var(--bad)}
+/* overlays */
+.ov{position:fixed;inset:0;background:rgba(45,42,62,.35);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
+.ov .card{width:min(440px,100%);max-height:90vh;overflow:auto}
+.set{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.tog{width:52px;height:30px;border-radius:99px;background:var(--line);position:relative;transition:background .2s}.tog::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.tog.on{background:var(--acc)}.tog.on::after{left:25px}
+.res .score{font-size:56px;font-weight:600;letter-spacing:-.03em}
+.delta{display:inline-block;padding:6px 12px;border-radius:99px;font-size:14px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:99px;font-size:14px;z-index:60;opacity:0;transition:opacity .3s;pointer-events:none}
+.calm *{transition:none!important;animation:none!important}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}.pop{animation:pop .22s ease-out}
+@media (max-width:700px){.hero{grid-template-columns:1fr}.grid8{grid-template-columns:repeat(2,1fr)}.skills{grid-template-columns:repeat(2,1fr)}h1{font-size:25px}.age{font-size:52px}.big{font-size:42px}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="home"></div>
+ <div id="game">
+  <div class="hud"><button class="ib" id="pauseB" aria-label="Pause">II</button><div class="nm" id="gName"></div><div class="sc" id="gScore">0</div></div>
+  <div class="tbar"><b id="tb"></b></div>
+  <div class="prompt" id="prompt"></div>
+  <div class="stage" id="stage"></div>
+  <div class="fb" id="fb"></div>
+ </div>
+</div>
+<div class="ov" id="ov"><div class="card" id="ovc"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+'use strict';
+const KEY='braingym_v1', $=s=>document.querySelector(s);
+const SK={memory:{n:'Memory',c:'var(--mem)'},speed:{n:'Speed',c:'var(--spd)'},logic:{n:'Logic',c:'var(--log)'},math:{n:'Math',c:'var(--mat)'}};
+const GAMES=[
+ {id:'pattern',n:'Pattern Recall',s:'memory',d:'Watch tiles light up, then repeat.',ref:300,tip:'Chunk the pattern into shapes, like an L or a line.'},
+ {id:'pairs',n:'Card Pairs',s:'memory',d:'Flip cards to find matching pairs.',ref:160,tip:'Flip cards in a fixed order so locations stick.'},
+ {id:'quicktap',n:'Quick Tap',s:'speed',d:'Tap only the target as items pop up.',ref:260,tip:'Keep your eyes centred and let the target pull you.'},
+ {id:'stroop',n:'Color Clash',s:'speed',d:'Pick the ink colour, not the word.',ref:280,tip:'Blur your focus slightly so the word fades and colour wins.'},
+ {id:'numchain',n:'Number Chain',s:'logic',d:'Fill the missing number in a sequence.',ref:200,tip:'Check the gaps between numbers, then the gaps of the gaps.'},
+ {id:'balance',n:'Balance Scale',s:'logic',d:'Find the heaviest shape from the scales.',ref:180,tip:'Chain the comparisons: if A beats B and B beats C, A wins.'},
+ {id:'sums',n:'Rapid Sums',s:'math',d:'Solve as many sums as you can.',ref:260,tip:'Round to tens first, then fix the ones.'},
+ {id:'maketen',n:'Make Ten',s:'math',d:'Tap numbers that add to the target.',ref:200,tip:'Look for the largest number first, then find its partner.'}];
+const G=Object.fromEntries(GAMES.map(g=>[g.id,g]));
+const ACH=[
+ ['first','First spark','Finish any mini-game'],['workout1','Warmed up','Complete a daily workout'],['workout5','Regular','Complete 5 workouts'],
+ ['streak3','On a roll','3-day streak'],['streak7','Habit formed','7-day streak'],['plays10','Ten down','Play 10 mini-games'],['plays50','Dedicated','Play 50 mini-games'],
+ ['allgames','Explorer','Try all 8 mini-games'],['memory70','Sharp memory','Memory skill 70+'],['speed70','Quick thinker','Speed skill 70+'],
+ ['logic70','Logician','Logic skill 70+'],['math70','Number cruncher','Math skill 70+'],['age40','Young mind','Brain Age 40 or below'],['age25','Peak form','Brain Age 25 or below'],
+ ['lvl5','Climbing','Reach level 5 in any game'],['lvl10','Mastery','Reach level 10 in any game'],['flawless','Flawless','Score 100+ with no misses'],['calm','Deep breath','Turn on calm mode']];
+const today=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function defaults(){return{v:1,sessions:0,streak:0,lastDay:'',best:{},level:{},history:[],skills:{memory:0,speed:0,logic:0,math:0},recent:{},achievements:{},settings:{mute:false,calm:false},totalPlays:0,workout:null}}
+function load(){let d=defaults(),o={};try{o=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+ for(const k in d){if(o[k]===undefined||o[k]===null||typeof o[k]!==typeof d[k]||Array.isArray(d[k])!==Array.isArray(o[k]))continue;
+  d[k]=(typeof d[k]==='object'&&!Array.isArray(d[k])&&d[k])?Object.assign(d[k],o[k]):o[k]}
+ return d}
+let S=load();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const lvl=id=>Math.max(1,Math.min(10,S.level[id]||1));
+// audio
+let AC=null;function tone(f,d=.09,t='sine',v=.08){if(S.settings.mute)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const sfx={ok:()=>{tone(660);setTimeout(()=>tone(880),60)},bad:()=>tone(200,.15,'triangle'),tick:()=>tone(520,.05),end:()=>{tone(523,.12);setTimeout(()=>tone(659,.12),110);setTimeout(()=>tone(784,.2),220)}};
+function toast(m){const t=$('#toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.opacity=0,2200)}
+const rnd=n=>Math.floor(Math.random()*n),shuf=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a},esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+// brain age
+function skillScores(){const r={};for(const k in SK){const gs=GAMES.filter(g=>g.s===k);let v=[];gs.forEach(g=>(S.recent[g.id]||[]).forEach(x=>v.push(Math.min(1.2,x/g.ref))));
+ const lv=gs.reduce((a,g)=>a+lvl(g.id),0)/gs.length;r[k]=v.length?Math.round(Math.min(100,(v.reduce((a,b)=>a+b,0)/v.length)*80+lv*2)):0}return r}
+function brainAge(){const s=S.skills,v=Object.values(s).filter(x=>x>0);if(!v.length)return null; const cov=v.length/4,pa=v.reduce((x,y)=>x+y,0)/v.length;return Math.max(20,Math.min(80,Math.round(80-60*(pa/100)*(.5+.5*cov))))}
+function pickDaily(day){let h=2166136261;for(const c of day){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}
+ const sk=Object.keys(SK),r=()=>{h=Math.imul(h^(h>>>15),2246822507)>>>0;h=(h^(h>>>13))>>>0;return h/4294967296};
+ const pickSk=sk.slice();for(let i=3;i>0;i--){const j=Math.floor(r()*(i+1));[pickSk[i],pickSk[j]]=[pickSk[j],pickSk[i]]}
+ return pickSk.slice(0,3).map(k=>{const gs=GAMES.filter(g=>g.s===k);return gs[Math.floor(r()*gs.length)].id})}
+// ---------- home ----------
+function chart(){const h=S.history.slice(-30);if(h.length<2)return '<p class="sub">Play a few days to see your Brain Age trend.</p>';
+ const W=320,H=120,P=14,x=i=>P+i*(W-2*P)/(h.length-1),y=a=>P+(a-20)/60*(H-2*P);
+ const pts=h.map((p,i)=>x(i).toFixed(1)+','+y(p.age).toFixed(1)).join(' ');
+ return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Brain age over time">${[20,50,80].map(a=>`<line x1="${P}" x2="${W-P}" y1="${y(a)}" y2="${y(a)}" stroke="#e6ddd0" stroke-dasharray="3 5"/><text x="0" y="${y(a)+4}" font-size="9" fill="#7a7488">${a}</text>`).join('')}
+ <polyline points="${pts}" fill="none" stroke="#5b6cf0" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${h.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.age)}" r="3.5" fill="#fff" stroke="#5b6cf0" stroke-width="2"/>`).join('')}</svg><p class="sub">Lower is younger. Last ${h.length} entries.</p>`}
+function renderHome(){const day=today(),daily=pickDaily(day),done=S.lastDay===day,age=brainAge(),sc=S.skills;
+ const w=S.workout&&S.workout.day===day?S.workout:null;
+ $('#home').innerHTML=`<div class="top"><div class="logo"><span class="dot"></span>Brainspark</div><button class="ib" data-a="settings" aria-label="Settings">&#9881;</button></div>
+ <div class="hero"><div class="card"><h1>${done?'Workout complete':'Today\'s workout'}</h1><p class="sub">${done?'Nice work. Come back tomorrow to keep your streak, or play freely below.':'Three short games, about a minute each.'}</p>
+  <div class="chips">${daily.map((id,i)=>`<span class="chip"><i style="background:${SK[G[id].s].c}"></i>${G[id].n}${w&&w.i>i?' &#10003;':''}</span>`).join('')}</div>
+  <div class="row"><button class="btn" data-a="daily">${done?'Play again':w&&w.i>0?'Resume workout':'Start workout'}</button><span class="chip">Streak ${S.streak} day${S.streak===1?'':'s'}</span></div></div>
+ <div class="card"><div class="sub">Brain Age</div><div class="age">${age??'--'}</div>${chart()}</div></div>
+ <section class="card"><h2>Skills</h2><div class="skills" style="margin-top:0">${Object.keys(SK).map(k=>`<div class="sk"><small>${SK[k].n}</small><div class="v">${sc[k]||0}</div><div class="bar"><b style="width:${sc[k]||0}%;background:${SK[k].c}"></b></div></div>`).join('')}</div></section>
+ <section><h2>Free play</h2><div class="grid8">${GAMES.map(g=>`<button class="gcard" data-g="${g.id}"><span class="tag" style="color:${SK[g.s].c}">${SK[g.s].n}</span><b>${g.n}</b><span>${g.d}</span><span>Best ${S.best[g.id]||0} &middot; Lv ${lvl(g.id)}</span></button>`).join('')}</div></section>
+ <section class="card"><h2>Achievements <span class="sub" style="display:inline">${Object.keys(S.achievements).length}/${ACH.length}</span></h2><div class="ach">${ACH.map(a=>`<div class="${S.achievements[a[0]]?'on':''}"><b>${a[1]}</b>${a[2]}</div>`).join('')}</div></section>
+ <p class="sub" style="text-align:center;margin-top:18px">${S.totalPlays} games played &middot; ${S.sessions} workouts</p>`;
+}
+$('#home').addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-g]');if(!b)return;
+ if(b.dataset.g)startGame(b.dataset.g,null);else if(b.dataset.a==='daily')startDaily();else if(b.dataset.a==='settings')openSettings(false)});
+function startDaily(){const day=today();if(!S.workout||S.workout.day!==day||S.workout.i>=3)S.workout={day,games:pickDaily(day),i:0,scores:[]};save();startGame(S.workout.games[S.workout.i],'daily')}
+// ---------- engine ----------
+let cur=null;const DUR=60;
+function startGame(id,mode){const g=G[id];document.body.classList.toggle('calm',!!S.settings.calm);
+ cur={id,g,mode,score:0,misses:0,hits:0,streak:0,lf:lvl(id),left:DUR,paused:false,over:false,timers:[]};
+ $('#home').style.display='none';$('#game').style.display='flex';closeOv();$('#gName').textContent=g.n;$('#fb').textContent='';updScore();
+ IMPL[id].start(cur);cur.iv=setInterval(tick,100)}
+function tick(){if(!cur||cur.paused||cur.over)return;cur.left-=.1;$('#tb').style.width=Math.max(0,cur.left/DUR*100)+'%';IMPL[cur.id].tick&&IMPL[cur.id].tick(cur);if(cur.left<=0)endGame()}
+function later(fn,ms){const c=cur;const t=setTimeout(()=>{if(c===cur&&!c.over)fn()},ms);cur.timers.push(t);return t}
+function updScore(){$('#gScore').textContent=cur.score}
+function hit(pts,msg){cur.score+=pts;cur.hits++;cur.streak++;cur.lf=Math.min(10,cur.lf+(cur.streak>=3?.25:.1));updScore();fb(msg||'+'+pts,1);sfx.ok()}
+function miss(msg,pen=0){cur.score=Math.max(0,cur.score-pen);cur.misses++;cur.streak=0;cur.lf=Math.max(1,cur.lf-.35);updScore();fb(msg||'Miss',0);sfx.bad()}
+function fb(m,ok){const f=$('#fb');f.textContent=m;f.className='fb '+(ok?'flash-ok':'flash-bad');clearTimeout(fb.t);fb.t=setTimeout(()=>f.textContent='',700)}
+const L=()=>Math.floor(cur.lf);
+function clearT(){cur&&cur.timers.forEach(clearTimeout)}
+function endGame(){if(!cur||cur.over)return;cur.over=true;clearInterval(cur.iv);clearT();sfx.end();
+ const c=cur,id=c.id,prev=S.best[id]||0;S.totalPlays++;S.level[id]=Math.round(c.lf*100)/100;
+ if(c.score>prev)S.best[id]=c.score;(S.recent[id]=S.recent[id]||[]).push(c.score);S.recent[id]=S.recent[id].slice(-5);
+ S.skills=skillScores();let wdone=false;
+ if(c.mode==='daily'&&S.workout){S.workout.scores.push(c.score);S.workout.i++;if(S.workout.i>=3){wdone=true;const day=today(),y=new Date();y.setDate(y.getDate()-1);
+  if(S.lastDay!==day){S.streak=S.lastDay===today(y)?S.streak+1:1;S.lastDay=day}S.sessions++}}
+ const age=brainAge();if(age!=null){const day=today(),last=S.history[S.history.length-1];if(last&&last.d===day)last.age=age;else S.history.push({d:day,age});S.history=S.history.slice(-120)}
+ const newA=checkAch(c);save();showResults(c,prev,wdone,newA)}
+function checkAch(c){const A=S.achievements,got=[],u=k=>{if(!A[k]){A[k]=today();got.push(k)}};const age=brainAge(),lv=Math.max(...GAMES.map(g=>lvl(g.id)));
+ if(S.totalPlays>=1)u('first');if(S.sessions>=1)u('workout1');if(S.sessions>=5)u('workout5');if(S.streak>=3)u('streak3');if(S.streak>=7)u('streak7');
+ if(S.totalPlays>=10)u('plays10');if(S.totalPlays>=50)u('plays50');if(GAMES.every(g=>S.recent[g.id]))u('allgames');
+ for(const k in SK)if(S.skills[k]>=70)u(k+'70');if(age!=null&&age<=40)u('age40');if(age!=null&&age<=25)u('age25');if(lv>=5)u('lvl5');if(lv>=10)u('lvl10');
+ if(c&&c.score>=100&&c.misses===0)u('flawless');if(S.settings.calm)u('calm');return got}
+function showResults(c,prev,wdone,newA){const d=c.score-prev,w=S.workout;
+ const daily=c.mode==='daily'&&w,next=daily&&!wdone;
+ openOv(`<div class="res"><div class="tag" style="color:${SK[c.g.s].c}">${SK[c.g.s].n}${daily?' &middot; '+w.i+' of 3':''}</div><h2 style="margin:6px 0 0">${c.g.n}</h2>
+ <div class="score">${c.score}</div><div class="row"><span class="delta" style="background:${d>0?'#dcf3ee':'#f3ece2'}">${prev===0?'First score':d>0?'New best! +'+d:d===0?'Matched your best':d+' vs best ('+prev+')'}</span><span class="chip">Lv ${lvl(c.id)}</span><span class="chip">${c.hits} right &middot; ${c.misses} missed</span></div>
+ <p class="sub" style="margin:14px 0">Tip: ${c.g.tip}</p>
+ ${wdone?`<p><b>Workout complete!</b> Streak: ${S.streak} &middot; Brain Age ${brainAge()}</p>`:''}
+ ${newA.length?`<p class="sub">Unlocked: <b>${newA.map(k=>ACH.find(a=>a[0]===k)[1]).join(', ')}</b></p>`:''}
+ <div class="row" style="margin-top:8px">${next?`<button class="btn" id="rNext">Next game</button>`:`<button class="btn" id="rAgain">${daily?'Done':'Play again'}</button>`}<button class="btn ghost" id="rHome">Home</button></div></div>`);
+ const n=$('#rNext'),a=$('#rAgain');if(n)n.onclick=()=>startGame(w.games[w.i],'daily');if(a)a.onclick=()=>daily?goHome():startGame(c.id,null);$('#rHome').onclick=goHome;
+ if(newA.length)toast('Achievement unlocked!')}
+function goHome(){if(cur&&!cur.over){cur.over=true;clearInterval(cur.iv);clearT()}cur=null;closeOv();$('#game').style.display='none';$('#home').style.display='block';renderHome();window.scrollTo(0,0)}
+function openOv(h){$('#ovc').innerHTML=h;$('#ov').style.display='flex'}function closeOv(){$('#ov').style.display='none'}
+function pause(){if(!cur||cur.over)return;cur.paused=true;openSettings(true)}
+function openSettings(inGame){const s=S.settings;openOv(`<h2>${inGame?'Paused':'Settings'}</h2>
+ <div class="set"><span>Sound</span><button class="tog ${s.mute?'':'on'}" data-s="mute" aria-label="Sound"></button></div>
+ <div class="set"><span>Calm mode <span class="sub" style="display:block">Less motion, gentler pace</span></span><button class="tog ${s.calm?'on':''}" data-s="calm" aria-label="Calm mode"></button></div>
+ <p class="sub" style="margin:12px 0">Keys: 1-9 / arrows pick, Space selects, P or Esc pauses.</p>
+ <div class="row">${inGame?'<button class="btn" id="sRes">Resume</button><button class="btn ghost" id="sQuit">Quit game</button>':'<button class="btn" id="sClose">Close</button><button class="btn ghost" id="sReset">Reset progress</button>'}</div>`);
+ $('#ovc').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s;s[k]=!s[k];b.classList.toggle('on',k==='mute'?!s.mute:s.calm);document.body.classList.toggle('calm',s.calm);if(k==='calm'&&s.calm)checkAch(null);save()});
+ if(inGame){$('#sRes').onclick=()=>{closeOv();cur.paused=false};$('#sQuit').onclick=goHome}
+ else{$('#sClose').onclick=()=>{closeOv();renderHome()};$('#sReset').onclick=()=>{if(confirm('Reset all progress?')){localStorage.removeItem(KEY);S=load();closeOv();renderHome()}}}}
+$('#pauseB').onclick=pause;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p'){if(cur&&!cur.over){cur.paused?($('#sRes')&&$('#sRes').click()):pause()}else closeOv();return}
+ if(cur&&!cur.over&&!cur.paused&&IMPL[cur.id].key){IMPL[cur.id].key(cur,e.key)&&e.preventDefault()}});
+// helpers for option games
+function opts(vals,onPick,fmt=v=>v){const st=$('#stage .opts')||document.createElement('div');st.className='opts';
+ st.innerHTML=vals.map((v,i)=>`<button class="opt" data-i="${i}"><kbd>${i+1}</kbd>${fmt(v)}</button>`).join('');
+ st.onclick=e=>{const b=e.target.closest('.opt');if(b&&!cur.paused)onPick(+b.dataset.i)};return st}
+function numKey(k,n){const i=parseInt(k,10)-1;return i>=0&&i<n?i:-1}
+// grid cursor helper
+function gridKey(c,k,n,cols,act){c.cur=c.cur??0;const m={ArrowLeft:-1,ArrowRight:1,ArrowUp:-cols,ArrowDown:cols}[k];
+ if(m!==undefined){c.cur=(c.cur+m+n)%n;c.redraw&&c.redraw();return true}if(k===' '||k==='Enter'){act(c.cur);return true}
+ const i=numKey(k,Math.min(9,n));if(i>=0){act(i);return true}return false}
+const COLORS=[['red','#e0636b'],['blue','#5b6cf0'],['green','#3fae9a'],['gold','#e2a93b'],['purple','#8a6cf0']];
+const SHAPES=['\u25CF','\u25B2','\u25A0','\u2605','\u25C6','\u2665'];
+const IMPL={
+pattern:{start(c){c.len=2+Math.ceil(L()/2);this.round(c)},
+ round(c){const n=c.len>6?(c.len>9?5:4):3;c.n=n;c.seq=shuf([...Array(n*n).keys()]).slice(0,Math.min(c.len,n*n-1));c.inp=[];c.show=true;
+  $('#prompt').textContent='Watch '+c.seq.length+' tiles';const st=$('#stage');st.innerHTML=`<div class="board" style="grid-template-columns:repeat(${n},1fr)">${Array(n*n).fill(0).map((_,i)=>`<button class="tile" data-i="${i}"></button>`).join('')}</div>`;
+  const tiles=st.querySelectorAll('.tile');st.querySelector('.board').onclick=e=>{const t=e.target.closest('.tile');t&&this.tap(c,+t.dataset.i)};
+  c.redraw=()=>tiles.forEach((t,i)=>t.classList.toggle('cur',i===c.cur));
+  const fl=S.settings.calm?1300:1000;c.seq.forEach(i=>tiles[i].classList.add('lit'));
+  later(()=>{tiles.forEach(t=>t.classList.remove('lit'));c.show=false;$('#prompt').textContent='Tap the tiles you saw'},fl+c.seq.length*120)},
+ tap(c,i){if(c.show||c.paused)return;const t=$('#stage').querySelectorAll('.tile')[i];if(!t||t.classList.contains('ok'))return;
+  if(c.seq.includes(i)){t.classList.add('ok');c.inp.push(i);sfx.tick();if(c.inp.length===c.seq.length){hit(c.seq.length*10);c.len++;c.show=true;later(()=>this.round(c),500)}}
+  else{t.classList.add('bad');c.seq.forEach(j=>$('#stage').querySelectorAll('.tile')[j].classList.add('lit'));miss();c.len=Math.max(2,c.len-1);c.show=true;later(()=>this.round(c),900)}},
+ key(c,k){return gridKey(c,k,c.n*c.n,c.n,i=>this.tap(c,i))}},
+pairs:{start(c){this.board(c)},
+ board(c){const np=Math.min(8,3+Math.floor(L()/2)),cols=np>6?4:np>4?4:3;const items=[];for(let i=0;i<np;i++)items.push(i,i);shuf(items);
+  c.cards=items;c.open=[];c.done=new Set();c.lock=false;c.cols=cols;$('#prompt').textContent='Find all '+np+' pairs';
+  const st=$('#stage');st.innerHTML=`<div class="board" style="grid-template-columns:repeat(${cols},1fr);max-width:${cols*100}px">${items.map((v,i)=>`<button class="tile back" data-i="${i}"></button>`).join('')}</div>`;
+  st.querySelector('.board').onclick=e=>{const t=e.target.closest('.tile');t&&this.flip(c,+t.dataset.i)};
+  c.redraw=()=>st.querySelectorAll('.tile').forEach((t,i)=>t.classList.toggle('cur',i===c.cur))},
+ face(c,i,show){const t=$('#stage').querySelectorAll('.tile')[i],v=c.cards[i];if(show){t.classList.remove('back');t.textContent=SHAPES[v%6];t.style.color=COLORS[v%5][1];t.style.fontSize=v>5?'22px':'';if(v>5)t.textContent+=SHAPES[(v+2)%6]}else{t.classList.add('back');t.textContent=''}},
+ flip(c,i){if(c.lock||c.paused||c.done.has(i)||c.open.includes(i)||i>=c.cards.length)return;this.face(c,i,1);c.open.push(i);sfx.tick();
+  if(c.open.length===2){const[a,b]=c.open;if(c.cards[a]===c.cards[b]){c.done.add(a);c.done.add(b);c.open=[];hit(10+L()*2);
+   if(c.done.size===c.cards.length){cur.score+=20;updScore();c.lock=true;later(()=>this.board(c),500)}}
+   else{c.lock=true;later(()=>{this.face(c,a,0);this.face(c,b,0);c.open=[];c.lock=false},S.settings.calm?900:650);c.misses++;c.streak=0;c.lf=Math.max(1,c.lf-.08)}}},
+ key(c,k){return gridKey(c,k,c.cards.length,c.cols,i=>this.flip(c,i))}},
+quicktap:{start(c){c.cells=Array(9).fill(null);const t=rnd(SHAPES.length),col=rnd(4);c.target={s:t,c:col};
+  $('#prompt').innerHTML=`Tap only <span style="font-size:30px;color:${COLORS[col][1]}">${SHAPES[t]}</span>`;
+  const st=$('#stage');st.innerHTML=`<div class="board" style="grid-template-columns:repeat(3,1fr)">${Array(9).fill(0).map((_,i)=>`<button class="tile" data-i="${i}"></button>`).join('')}</div>`;
+  st.querySelector('.board').onclick=e=>{const t=e.target.closest('.tile');t&&this.tap(c,+t.dataset.i)};c.spawnT=0},
+ draw(c){$('#stage').querySelectorAll('.tile').forEach((t,i)=>{const it=c.cells[i];t.textContent=it?SHAPES[it.s]:'';t.style.color=it?COLORS[it.c][1]:'';t.classList.toggle('pop',!!it&&!S.settings.calm)})},
+ tick(c){c.spawnT-=.1;const now=DUR-c.left;
+  c.cells.forEach((it,i)=>{if(it&&now>it.until){if(it.t){c.misses++;c.streak=0;c.lf=Math.max(1,c.lf-.2);fb('Too slow',0)}c.cells[i]=null}});
+  if(c.spawnT<=0){c.spawnT=Math.max(.35,1.1-L()*.07)*(S.settings.calm?1.3:1);const free=c.cells.map((v,i)=>v?-1:i).filter(i=>i>=0);
+   if(free.length){const i=free[rnd(free.length)],isT=Math.random()<.4;let it;
+    if(isT)it={s:c.target.s,c:c.target.c,t:1};else{do{it={s:rnd(L()>4?SHAPES.length:3),c:rnd(4)}}while(it.s===c.target.s&&it.c===c.target.c)
+     if(L()>=3&&Math.random()<.5){it.s=c.target.s;it.c=(c.target.c+1+rnd(3))%4}}
+    it.until=now+Math.max(.8,2-L()*.11);c.cells[i]=it}}this.draw(c)},
+ tap(c,i){if(c.paused)return;const it=c.cells[i];if(!it)return;c.cells[i]=null;if(it.t)hit(10+L());else miss('Wrong one',5);this.draw(c)},
+ key(c,k){const i=numKey(k,9);if(i>=0){this.tap(c,[6,7,8,3,4,5,0,1,2][i]);return true}return false}},
+stroop:{start(c){this.next(c)},
+ next(c){const n=Math.min(5,3+Math.floor(L()/4)),cs=COLORS.slice(0,n);const w=rnd(n);let ink=rnd(n);if(Math.random()<.75)while(ink===w)ink=rnd(n);c.ans=ink;c.n=n;
+  $('#prompt').textContent='What colour is the ink?';const st=$('#stage');st.innerHTML=`<div class="big" style="color:${cs[ink][1]}">${cs[w][0].toUpperCase()}</div>`;
+  const labels=L()>=6?shuf(cs.map((_,i)=>i)):cs.map((_,i)=>i);c.map=labels;
+  st.appendChild(opts(labels,i=>this.pick(c,i),v=>`<span style="color:${L()>=8?COLORS[(v+1)%n][1]:'var(--ink)'}">${cs[v][0]}</span>`))},
+ pick(c,i){if(c.map[i]===c.ans)hit(10+L());else miss('Ink was '+COLORS[c.ans][0],3);this.next(c)},
+ key(c,k){const i=numKey(k,c.n);if(i>=0){this.pick(c,i);return true}return false}},
+numchain:{start(c){this.next(c)},
+ gen(l){const a=1+rnd(9+l*2),t=rnd(Math.min(5,1+Math.ceil(l/2))),len=5;let s=[];
+  if(t===0){const d=1+rnd(3+l);for(let i=0;i<len;i++)s.push(a+d*i)}
+  else if(t===1){const d=2+rnd(8);for(let i=0;i<len;i++)s.push(a*10-d*i)}
+  else if(t===2){const r=2+rnd(2);let v=1+rnd(4);for(let i=0;i<len;i++){s.push(v);v*=r}}
+  else if(t===3){let x=1+rnd(3),y=1+rnd(4);for(let i=0;i<len;i++){s.push(x);[x,y]=[y,x+y]}}
+  else{const d=1+rnd(3);let v=a,k=d;for(let i=0;i<len;i++){s.push(v);v+=k;k+=d}}return s},
+ next(c){const s=this.gen(L()),h=1+rnd(s.length-1),ans=s[h];const set=new Set([ans]);while(set.size<4){const d=ans+(rnd(2)?1:-1)*(1+rnd(Math.max(3,Math.ceil(Math.abs(ans)*.2))));if(d!==ans)set.add(d)}
+  c.vals=shuf([...set]);c.ans=ans;$('#prompt').textContent='Which number is missing?';const st=$('#stage');
+  st.innerHTML=`<div class="seq">${s.map((v,i)=>i===h?'<span class="q">?</span>':`<span>${v}</span>`).join('')}</div>`;st.appendChild(opts(c.vals,i=>this.pick(c,i)))},
+ pick(c,i){if(c.vals[i]===c.ans)hit(15+L()*2);else miss('It was '+c.ans,3);this.next(c)},
+ key(c,k){const i=numKey(k,4);if(i>=0){this.pick(c,i);return true}return false}},
+balance:{start(c){this.next(c)},
+ scale(a,b){return `<svg width="130" height="92" viewBox="0 -12 150 104"><line x1="75" y1="20" x2="75" y2="84" stroke="#7a7488" stroke-width="4" stroke-linecap="round"/><path d="M50 86h50" stroke="#7a7488" stroke-width="6" stroke-linecap="round"/>
+  <g transform="rotate(-12 75 22)"><line x1="12" y1="22" x2="138" y2="22" stroke="#2d2a3e" stroke-width="4" stroke-linecap="round"/><text x="22" y="16" font-size="26" text-anchor="middle" fill="${COLORS[a][1]}">${SHAPES[a]}</text><text x="128" y="16" font-size="26" text-anchor="middle" fill="${COLORS[b][1]}">${SHAPES[b]}</text></g></svg>`},
+ next(c){const n=Math.min(5,3+Math.floor(L()/4));const order=shuf([...Array(n).keys()]);// order[0] heaviest
+  const comps=[];for(let i=0;i<n-1;i++)comps.push([order[i],order[i+1]]);shuf(comps);c.ans=order[0];c.n=n;c.vals=shuf([...Array(n).keys()]);
+  $('#prompt').textContent='Which shape is heaviest?';const st=$('#stage');
+  st.innerHTML=`<div class="scales">${comps.map(([h,l])=>`<div class="card" style="padding:8px">${this.scale(h,l)}</div>`).join('')}</div>`;
+  st.appendChild(opts(c.vals,i=>this.pick(c,i),v=>`<span style="color:${COLORS[v][1]};font-size:30px">${SHAPES[v]}</span>`))},
+ pick(c,i){if(c.vals[i]===c.ans)hit(15+L()*3);else miss('Heaviest was '+SHAPES[c.ans],3);this.next(c)},
+ key(c,k){const i=numKey(k,c.n);if(i>=0){this.pick(c,i);return true}return false}},
+sums:{start(c){this.next(c)},
+ next(c){const l=L(),m=5+l*5;let a=1+rnd(m),b=1+rnd(m),op=rnd(l<3?2:l<6?3:4),q,ans;
+  if(op===0){q=a+' + '+b;ans=a+b}else if(op===1){if(b>a)[a,b]=[b,a];q=a+' &minus; '+b;ans=a-b}else if(op===2){a=2+rnd(3+l);b=2+rnd(8);q=a+' &times; '+b;ans=a*b}else{b=2+rnd(8);ans=1+rnd(3+l);a=ans*b;q=a+' &divide; '+b}
+  const set=new Set([ans]);while(set.size<4){const d=ans+(rnd(2)?1:-1)*(1+rnd(op>=2?b:10));if(d>=0)set.add(d)}c.vals=shuf([...set]);c.ans=ans;
+  $('#prompt').textContent='Solve';const st=$('#stage');st.innerHTML=`<div class="big">${q}</div>`;st.appendChild(opts(c.vals,i=>this.pick(c,i)))},
+ pick(c,i){if(c.vals[i]===c.ans)hit(10+L());else miss('It was '+c.ans,3);this.next(c)},
+ key(c,k){const i=numKey(k,4);if(i>=0){this.pick(c,i);return true}return false}},
+maketen:{start(c){c.cells=Array(16).fill(null);c.sel=[];c.fillT=0;c.target=10+(L()>=4?rnd(Math.min(10,L()*2)):0);for(let i=0;i<8;i++)this.add(c);this.prompt(c);
+  const st=$('#stage');st.innerHTML=`<div class="board" style="grid-template-columns:repeat(4,1fr);max-width:400px">${Array(16).fill(0).map((_,i)=>`<button class="tile" data-i="${i}"></button>`).join('')}</div>`;
+  st.querySelector('.board').onclick=e=>{const t=e.target.closest('.tile');t&&this.tap(c,+t.dataset.i)};c.redraw=()=>this.draw(c);this.draw(c)},
+ prompt(c){const s=c.sel.reduce((a,i)=>a+c.cells[i],0);$('#prompt').innerHTML=`Make <b style="color:var(--acc);font-size:26px">${c.target}</b> <span class="chip">${s} selected</span>`},
+ add(c){const f=c.cells.map((v,i)=>v==null?i:-1).filter(i=>i>=0);if(!f.length)return false;c.cells[f[rnd(f.length)]]=1+rnd(Math.min(9,c.target-1));return true},
+ draw(c){$('#stage').querySelectorAll('.tile').forEach((t,i)=>{t.textContent=c.cells[i]??'';t.classList.toggle('sel',c.sel.includes(i));t.classList.toggle('cur',i===c.cur);t.style.opacity=c.cells[i]==null?.35:1})},
+ tick(c){c.fillT-=.1;if(c.fillT<=0){c.fillT=Math.max(1.2,3.2-L()*.2)*(S.settings.calm?1.3:1);if(c.cells.every(v=>v!=null)){fb('Board full!',0);c.left=0;return}this.add(c);this.draw(c)}},
+ tap(c,i){if(c.paused||c.cells[i]==null)return;const k=c.sel.indexOf(i);if(k>=0)c.sel.splice(k,1);else c.sel.push(i);sfx.tick();
+  const s=c.sel.reduce((a,j)=>a+c.cells[j],0);if(s===c.target){hit(10*c.sel.length+L());c.sel.forEach(j=>c.cells[j]=null);c.sel=[];if(c.cells.every(v=>v==null))this.add(c)}
+  else if(s>c.target){miss('Too much',2);c.sel=[]}this.prompt(c);this.draw(c)},
+ key(c,k){if(k==='Backspace'){c.sel=[];this.prompt(c);this.draw(c);return true}return gridKey(c,k,16,4,i=>this.tap(c,i))}}
+};
+// test hooks
+window.Brainspark={get state(){return S},get cur(){return cur},start:startGame,daily:startDaily,finish:()=>{if(cur)cur.left=0;if(cur)endGame()},impl:IMPL,home:goHome,reload:()=>{S=load();renderHome()}};
+S.skills=skillScores();save();renderHome();
+})();
+</script>
+<script src="/intro.js" data-game="braingym" data-accent="#5B6CF0" data-font="Lexend"></script>
+</body>
+</html>
