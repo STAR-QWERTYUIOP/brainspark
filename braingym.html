@@ -49,6 +49,10 @@ section{margin-top:18px}
 .hud .nm{flex:1;font-weight:600}.hud .sc{font-weight:600;font-size:20px;min-width:60px;text-align:right}
 .tbar{height:10px;border-radius:9px;background:var(--line);margin:12px 0 6px;overflow:hidden}.tbar b{display:block;height:100%;background:var(--acc);border-radius:9px;width:100%}
 .prompt{text-align:center;min-height:56px;font-size:18px;color:var(--mute);margin:10px 0;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.stage.hold{pointer-events:none;opacity:.55;transition:opacity .15s}
+.cf{position:fixed;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:50;animation:cf .9s cubic-bezier(.2,.7,.4,1) forwards}
+@keyframes cf{to{transform:translate(var(--dx),calc(var(--dy) + 140px)) rotate(var(--r));opacity:0}}
+@media (prefers-reduced-motion:reduce){.cf{display:none}}
 .stage{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:10px 0}
 .board{display:grid;gap:10px;width:100%;max-width:420px}
 .tile{aspect-ratio:1;border-radius:18px;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;font-size:30px;font-weight:600;transition:background .2s,transform .15s}
@@ -104,12 +108,16 @@ const GAMES=[
  {id:'numchain',n:'Number Chain',s:'logic',d:'Fill the missing number in a sequence.',ref:200,tip:'Check the gaps between numbers, then the gaps of the gaps.'},
  {id:'balance',n:'Balance Scale',s:'logic',d:'Find the heaviest shape from the scales.',ref:180,tip:'Chain the comparisons: if A beats B and B beats C, A wins.'},
  {id:'sums',n:'Rapid Sums',s:'math',d:'Solve as many sums as you can.',ref:260,tip:'Round to tens first, then fix the ones.'},
- {id:'maketen',n:'Make Ten',s:'math',d:'Tap numbers that add to the target.',ref:200,tip:'Look for the largest number first, then find its partner.'}];
+ {id:'maketen',n:'Make Ten',s:'math',d:'Tap numbers that add to the target.',ref:200,tip:'Look for the largest number first, then find its partner.'},
+ {id:'flash',n:'Number Flash',s:'memory',d:'A number flashes up. Pick it from the list.',ref:220,tip:'Say the digits in pairs in your head: 47, 29, 3.'},
+ {id:'oddone',n:'Odd One Out',s:'speed',d:'Spot the one symbol that is different.',ref:240,tip:'Scan in rows like reading, not randomly.'},
+ {id:'nextup',n:'Next in Line',s:'logic',d:'Work out the pattern and pick what comes next.',ref:200,tip:'Find where the pattern starts repeating, then count along.'},
+ {id:'bigger',n:'Bigger Sum',s:'math',d:'Two sums. Tap the one that is bigger.',ref:260,tip:'Compare the tens first; only work out the ones if the tens tie.'}];
 const G=Object.fromEntries(GAMES.map(g=>[g.id,g]));
 const ACH=[
  ['first','First spark','Finish any mini-game'],['workout1','Warmed up','Complete a daily workout'],['workout5','Regular','Complete 5 workouts'],
  ['streak3','On a roll','3-day streak'],['streak7','Habit formed','7-day streak'],['plays10','Ten down','Play 10 mini-games'],['plays50','Dedicated','Play 50 mini-games'],
- ['allgames','Explorer','Try all 8 mini-games'],['memory70','Sharp memory','Memory skill 70+'],['speed70','Quick thinker','Speed skill 70+'],
+ ['allgames','Explorer','Try all 12 mini-games'],['memory70','Sharp memory','Memory skill 70+'],['speed70','Quick thinker','Speed skill 70+'],
  ['logic70','Logician','Logic skill 70+'],['math70','Number cruncher','Math skill 70+'],['age40','Young mind','Brain Age 40 or below'],['age25','Peak form','Brain Age 25 or below'],
  ['lvl5','Climbing','Reach level 5 in any game'],['lvl10','Mastery','Reach level 10 in any game'],['flawless','Flawless','Score 100+ with no misses'],['calm','Deep breath','Turn on calm mode']];
 const today=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -157,15 +165,20 @@ $('#home').addEventListener('click',e=>{const b=e.target.closest('[data-a],[data
 function startDaily(){const day=today();if(!S.workout||S.workout.day!==day||S.workout.i>=3)S.workout={day,games:pickDaily(day),i:0,scores:[]};save();startGame(S.workout.games[S.workout.i],'daily')}
 // ---------- engine ----------
 let cur=null;const DUR=60;
-function startGame(id,mode){const g=G[id];document.body.classList.toggle('calm',!!S.settings.calm);
+function startGame(id,mode){clearTimeout(miss.t);$('#stage')&&$('#stage').classList.remove('hold');const g=G[id];document.body.classList.toggle('calm',!!S.settings.calm);
  cur={id,g,mode,score:0,misses:0,hits:0,streak:0,lf:lvl(id),left:DUR,paused:false,over:false,timers:[]};
  $('#home').style.display='none';$('#game').style.display='flex';closeOv();$('#gName').textContent=g.n;$('#fb').textContent='';updScore();
  IMPL[id].start(cur);cur.iv=setInterval(tick,100)}
-function tick(){if(!cur||cur.paused||cur.over)return;cur.left-=.1;$('#tb').style.width=Math.max(0,cur.left/DUR*100)+'%';IMPL[cur.id].tick&&IMPL[cur.id].tick(cur);if(cur.left<=0)endGame()}
-function later(fn,ms){const c=cur;const t=setTimeout(()=>{if(c===cur&&!c.over)fn()},ms);cur.timers.push(t);return t}
+function tick(){if(!cur||cur.paused||cur.over)return;cur.left-=.1;$('#tb').style.width=Math.max(0,cur.left/DUR*100)+'%';IMPL[cur.id].tick&&!held()&&IMPL[cur.id].tick(cur);if(cur.left<=0)endGame()}
+function countIn(){const c=cur;if(!c||c.counting)return;c.counting=true;let n=3;const el=document.createElement('div');el.style.cssText='position:fixed;inset:0;display:grid;place-items:center;z-index:60;font:700 96px Lexend,sans-serif;color:var(--acc);background:rgba(245,242,236,.55);backdrop-filter:blur(2px)';document.body.appendChild(el);
+ (function t(){if(c!==cur||c.over){el.remove();return}if(n===0){el.remove();c.counting=false;c.paused=false;return}el.textContent=n;sfx.tick&&sfx.tick();n--;setTimeout(t,1000)})()}
+function held(){return cur&&cur.hold>performance.now()}
+function later(fn,ms){const c=cur;if(c&&c.hold)ms=Math.max(ms,c.hold-performance.now());const t=setTimeout(()=>{if(c===cur&&!c.over)fn()},ms);cur.timers.push(t);return t}
 function updScore(){$('#gScore').textContent=cur.score}
-function hit(pts,msg){cur.score+=pts;cur.hits++;cur.streak++;cur.lf=Math.min(10,cur.lf+(cur.streak>=3?.25:.1));updScore();fb(msg||'+'+pts,1);sfx.ok()}
-function miss(msg,pen=0){cur.score=Math.max(0,cur.score-pen);cur.misses++;cur.streak=0;cur.lf=Math.max(1,cur.lf-.35);updScore();fb(msg||'Miss',0);sfx.bad()}
+function hit(pts,msg){cur.score+=pts;cur.hits++;cur.streak++;cur.lf=Math.min(10,cur.lf+(cur.streak>=3?.25:.1));updScore();fb(msg||'+'+pts,1);sfx.ok();confetti()}
+function miss(msg,pen=0){cur.score=Math.max(0,cur.score-pen);cur.misses++;cur.streak=0;cur.lf=Math.max(1,cur.lf-.35);updScore();fb(msg||'Miss',0);sfx.bad();if(cur.id!=='pairs'){cur.hold=performance.now()+1000;const st=$('#stage');st.classList.add('hold');clearTimeout(miss.t);miss.t=setTimeout(()=>st.classList.remove('hold'),1000)}}
+function confetti(){const st=$('#stage');if(!st)return;const r=st.getBoundingClientRect(),n=S.settings.calm?8:22,cols=['#5B6CF0','#F08A5D','#3BB8A0','#E8B04A','#B48CFF','#FF6B8B'];
+ for(let i=0;i<n;i++){const p=document.createElement('i');p.className='cf';const a=Math.random()*Math.PI*2,v=60+Math.random()*120;p.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height*.4}px;background:${cols[i%cols.length]};--dx:${Math.cos(a)*v}px;--dy:${Math.sin(a)*v-60}px;--r:${Math.random()*720-360}deg`;document.body.appendChild(p);setTimeout(()=>p.remove(),900)}}
 function fb(m,ok){const f=$('#fb');f.textContent=m;f.className='fb '+(ok?'flash-ok':'flash-bad');clearTimeout(fb.t);fb.t=setTimeout(()=>f.textContent='',700)}
 const L=()=>Math.floor(cur.lf);
 function clearT(){cur&&cur.timers.forEach(clearTimeout)}
@@ -201,12 +214,12 @@ function openSettings(inGame){const s=S.settings;openOv(`<h2>${inGame?'Paused':'
  <p class="sub" style="margin:12px 0">Keys: 1-9 / arrows pick, Space selects, P or Esc pauses.</p>
  <div class="row">${inGame?'<button class="btn" id="sRes">Resume</button><button class="btn ghost" id="sQuit">Quit game</button>':'<button class="btn" id="sClose">Close</button><button class="btn ghost" id="sReset">Reset progress</button>'}</div>`);
  $('#ovc').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s;s[k]=!s[k];b.classList.toggle('on',k==='mute'?!s.mute:s.calm);document.body.classList.toggle('calm',s.calm);if(k==='calm'&&s.calm)checkAch(null);save()});
- if(inGame){$('#sRes').onclick=()=>{closeOv();cur.paused=false};$('#sQuit').onclick=goHome}
+ if(inGame){$('#sRes').onclick=()=>{closeOv();countIn()};$('#sQuit').onclick=goHome}
  else{$('#sClose').onclick=()=>{closeOv();renderHome()};$('#sReset').onclick=()=>{if(confirm('Reset all progress?')){localStorage.removeItem(KEY);S=load();closeOv();renderHome()}}}}
 $('#pauseB').onclick=pause;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p'){if(cur&&!cur.over){cur.paused?($('#sRes')&&$('#sRes').click()):pause()}else closeOv();return}
- if(cur&&!cur.over&&!cur.paused&&IMPL[cur.id].key){IMPL[cur.id].key(cur,e.key)&&e.preventDefault()}});
+ if(cur&&!cur.over&&!cur.paused&&!held()&&IMPL[cur.id].key){IMPL[cur.id].key(cur,e.key)&&e.preventDefault()}});
 // helpers for option games
 function opts(vals,onPick,fmt=v=>v){const st=$('#stage .opts')||document.createElement('div');st.className='opts';
  st.innerHTML=vals.map((v,i)=>`<button class="opt" data-i="${i}"><kbd>${i+1}</kbd>${fmt(v)}</button>`).join('');
@@ -218,6 +231,7 @@ function gridKey(c,k,n,cols,act){c.cur=c.cur??0;const m={ArrowLeft:-1,ArrowRight
  const i=numKey(k,Math.min(9,n));if(i>=0){act(i);return true}return false}
 const COLORS=[['red','#e0636b'],['blue','#5b6cf0'],['green','#3fae9a'],['gold','#e2a93b'],['purple','#8a6cf0']];
 const SHAPES=['\u25CF','\u25B2','\u25A0','\u2605','\u25C6','\u2665'];
+const d10=n=>n*8;
 const IMPL={
 pattern:{start(c){c.len=2+Math.ceil(L()/2);this.round(c)},
  round(c){const n=c.len>6?(c.len>9?5:4):3;c.n=n;c.seq=shuf([...Array(n*n).keys()]).slice(0,Math.min(c.len,n*n-1));c.inp=[];c.show=true;
@@ -261,7 +275,7 @@ stroop:{start(c){this.next(c)},
   $('#prompt').textContent='What colour is the ink?';const st=$('#stage');st.innerHTML=`<div class="big" style="color:${cs[ink][1]}">${cs[w][0].toUpperCase()}</div>`;
   const labels=L()>=6?shuf(cs.map((_,i)=>i)):cs.map((_,i)=>i);c.map=labels;
   st.appendChild(opts(labels,i=>this.pick(c,i),v=>`<span style="color:${L()>=8?COLORS[(v+1)%n][1]:'var(--ink)'}">${cs[v][0]}</span>`))},
- pick(c,i){if(c.map[i]===c.ans)hit(10+L());else miss('Ink was '+COLORS[c.ans][0],3);this.next(c)},
+ pick(c,i){if(c.map[i]===c.ans)hit(10+L());else miss('Ink was '+COLORS[c.ans][0],3);later(()=>this.next(c),0)},
  key(c,k){const i=numKey(k,c.n);if(i>=0){this.pick(c,i);return true}return false}},
 numchain:{start(c){this.next(c)},
  gen(l){const a=1+rnd(9+l*2),t=rnd(Math.min(5,1+Math.ceil(l/2))),len=5;let s=[];
@@ -273,7 +287,7 @@ numchain:{start(c){this.next(c)},
  next(c){const s=this.gen(L()),h=1+rnd(s.length-1),ans=s[h];const set=new Set([ans]);while(set.size<4){const d=ans+(rnd(2)?1:-1)*(1+rnd(Math.max(3,Math.ceil(Math.abs(ans)*.2))));if(d!==ans)set.add(d)}
   c.vals=shuf([...set]);c.ans=ans;$('#prompt').textContent='Which number is missing?';const st=$('#stage');
   st.innerHTML=`<div class="seq">${s.map((v,i)=>i===h?'<span class="q">?</span>':`<span>${v}</span>`).join('')}</div>`;st.appendChild(opts(c.vals,i=>this.pick(c,i)))},
- pick(c,i){if(c.vals[i]===c.ans)hit(15+L()*2);else miss('It was '+c.ans,3);this.next(c)},
+ pick(c,i){if(c.vals[i]===c.ans)hit(15+L()*2);else miss('It was '+c.ans,3);later(()=>this.next(c),0)},
  key(c,k){const i=numKey(k,4);if(i>=0){this.pick(c,i);return true}return false}},
 balance:{start(c){this.next(c)},
  scale(a,b){return `<svg width="130" height="92" viewBox="0 -12 150 104"><line x1="75" y1="20" x2="75" y2="84" stroke="#7a7488" stroke-width="4" stroke-linecap="round"/><path d="M50 86h50" stroke="#7a7488" stroke-width="6" stroke-linecap="round"/>
@@ -283,14 +297,14 @@ balance:{start(c){this.next(c)},
   $('#prompt').textContent='Which shape is heaviest?';const st=$('#stage');
   st.innerHTML=`<div class="scales">${comps.map(([h,l])=>`<div class="card" style="padding:8px">${this.scale(h,l)}</div>`).join('')}</div>`;
   st.appendChild(opts(c.vals,i=>this.pick(c,i),v=>`<span style="color:${COLORS[v][1]};font-size:30px">${SHAPES[v]}</span>`))},
- pick(c,i){if(c.vals[i]===c.ans)hit(15+L()*3);else miss('Heaviest was '+SHAPES[c.ans],3);this.next(c)},
+ pick(c,i){if(c.vals[i]===c.ans)hit(15+L()*3);else miss('Heaviest was '+SHAPES[c.ans],3);later(()=>this.next(c),0)},
  key(c,k){const i=numKey(k,c.n);if(i>=0){this.pick(c,i);return true}return false}},
 sums:{start(c){this.next(c)},
  next(c){const l=L(),m=5+l*5;let a=1+rnd(m),b=1+rnd(m),op=rnd(l<3?2:l<6?3:4),q,ans;
   if(op===0){q=a+' + '+b;ans=a+b}else if(op===1){if(b>a)[a,b]=[b,a];q=a+' &minus; '+b;ans=a-b}else if(op===2){a=2+rnd(3+l);b=2+rnd(8);q=a+' &times; '+b;ans=a*b}else{b=2+rnd(8);ans=1+rnd(3+l);a=ans*b;q=a+' &divide; '+b}
   const set=new Set([ans]);while(set.size<4){const d=ans+(rnd(2)?1:-1)*(1+rnd(op>=2?b:10));if(d>=0)set.add(d)}c.vals=shuf([...set]);c.ans=ans;
   $('#prompt').textContent='Solve';const st=$('#stage');st.innerHTML=`<div class="big">${q}</div>`;st.appendChild(opts(c.vals,i=>this.pick(c,i)))},
- pick(c,i){if(c.vals[i]===c.ans)hit(10+L());else miss('It was '+c.ans,3);this.next(c)},
+ pick(c,i){if(c.vals[i]===c.ans)hit(10+L());else miss('It was '+c.ans,3);later(()=>this.next(c),0)},
  key(c,k){const i=numKey(k,4);if(i>=0){this.pick(c,i);return true}return false}},
 maketen:{start(c){c.cells=Array(16).fill(null);c.sel=[];c.fillT=0;c.target=10+(L()>=4?rnd(Math.min(10,L()*2)):0);for(let i=0;i<8;i++)this.add(c);this.prompt(c);
   const st=$('#stage');st.innerHTML=`<div class="board" style="grid-template-columns:repeat(4,1fr);max-width:400px">${Array(16).fill(0).map((_,i)=>`<button class="tile" data-i="${i}"></button>`).join('')}</div>`;
@@ -302,7 +316,39 @@ maketen:{start(c){c.cells=Array(16).fill(null);c.sel=[];c.fillT=0;c.target=10+(L
  tap(c,i){if(c.paused||c.cells[i]==null)return;const k=c.sel.indexOf(i);if(k>=0)c.sel.splice(k,1);else c.sel.push(i);sfx.tick();
   const s=c.sel.reduce((a,j)=>a+c.cells[j],0);if(s===c.target){hit(10*c.sel.length+L());c.sel.forEach(j=>c.cells[j]=null);c.sel=[];if(c.cells.every(v=>v==null))this.add(c)}
   else if(s>c.target){miss('Too much',2);c.sel=[]}this.prompt(c);this.draw(c)},
- key(c,k){if(k==='Backspace'){c.sel=[];this.prompt(c);this.draw(c);return true}return gridKey(c,k,16,4,i=>this.tap(c,i))}}
+ key(c,k){if(k==='Backspace'){c.sel=[];this.prompt(c);this.draw(c);return true}return gridKey(c,k,16,4,i=>this.tap(c,i))}},
+flash:{start(c){c.len=3+Math.floor(L()/2);this.next(c)},
+ next(c){const d=Math.min(9,c.len),num=Array.from({length:d},(_,i)=>i===0?1+rnd(9):rnd(10)).join('');c.ans=num;c.show=true;
+  $('#prompt').textContent='Remember this number';const st=$('#stage');st.innerHTML=`<div class="big" style="letter-spacing:.12em">${num}</div>`;
+  later(()=>{const set=new Set([num]);while(set.size<4){const a=num.split('');const t=rnd(3);if(t===0){const i=rnd(d-1);[a[i],a[i+1]]=[a[i+1],a[i]]}else{const i=rnd(d);a[i]=String((+a[i]+1+rnd(8))%10);if(a[0]==='0')a[0]='1'}set.add(a.join(''))}
+   c.vals=shuf([...set]);c.show=false;$('#prompt').textContent='Which number was it?';st.innerHTML='';st.appendChild(opts(c.vals,i=>this.pick(c,i),v=>`<span style="letter-spacing:.08em">${v}</span>`))},(S.settings.calm?1400:900)+d*260)},
+ pick(c,i){if(c.show)return;if(c.vals[i]===c.ans){hit(d10(c.len));c.len++}else{miss('It was '+c.ans,3);c.len=Math.max(3,c.len-1)}later(()=>this.next(c),0)},
+ key(c,k){const i=numKey(k,4);if(i>=0&&!c.show){this.pick(c,i);return true}return false}},
+oddone:{start(c){this.next(c)},
+ next(c){const P=[['\u25D0','\u25D1'],['\u25B2','\u25BC'],['\u2190','\u2192'],['b','d'],['p','q'],['6','9'],['\u2606','\u2605'],['M','N'],['O','Q'],['\u25A1','\u25A2'],['E','F'],['\u263A','\u263B']];
+  const n=Math.min(6,3+Math.floor(L()/3)),pair=P[rnd(L()<4?6:P.length)],sw=rnd(2),a=pair[sw],b=pair[1-sw];c.n=n;c.ans=rnd(n*n);c.cur=0;
+  $('#prompt').textContent='Tap the odd one out';const st=$('#stage');
+  st.innerHTML=`<div class="board" style="grid-template-columns:repeat(${n},1fr)">${Array(n*n).fill(0).map((_,i)=>`<button class="tile" data-i="${i}" style="font-size:${n>4?20:28}px;font-weight:600">${i===c.ans?b:a}</button>`).join('')}</div>`;
+  const tiles=st.querySelectorAll('.tile');st.querySelector('.board').onclick=e=>{const t=e.target.closest('.tile');t&&this.pick(c,+t.dataset.i)};c.redraw=()=>tiles.forEach((t,i)=>t.classList.toggle('cur',i===c.cur))},
+ pick(c,i){const tiles=$('#stage').querySelectorAll('.tile');if(i===c.ans){hit(10+L());later(()=>this.next(c),0)}else{tiles[i]&&tiles[i].classList.add('bad');tiles[c.ans]&&tiles[c.ans].classList.add('ok');miss('Missed it',3);later(()=>this.next(c),0)}},
+ key(c,k){return gridKey(c,k,c.n*c.n,c.n,i=>this.pick(c,i))}},
+nextup:{start(c){this.next(c)},
+ next(c){const l=L(),per=l<3?2:l<6?3:4,pool=shuf(SHAPES.slice()).slice(0,Math.min(SHAPES.length,per+1)),cols=shuf(COLORS.slice()).slice(0,3),useC=l>=5;
+  const unit=Array.from({length:per},(_,i)=>i<2?i:rnd(per));if(unit.every(u=>u===unit[0]))unit[1]=1;
+  const cu=Array.from({length:l>=8?per+1:per},(_,i)=>i%(l>=8?2:1));
+  const item=i=>({sh:pool[unit[i%per]],co:useC?cols[cu[i%cu.length]][1]:'var(--ink)'}),len=per*2+1+rnd(2),seq=Array.from({length:len},(_,i)=>item(i)),ans=item(len);
+  const key=x=>x.sh+'|'+x.co,set=new Map([[key(ans),ans]]);let g=0;while(set.size<4&&g++<60){const x={sh:pool[rnd(pool.length)],co:useC?cols[rnd(3)][1]:'var(--ink)'};set.set(key(x),x)}
+  c.vals=shuf([...set.values()]);c.ans=key(ans);$('#prompt').textContent='What comes next?';const st=$('#stage');
+  st.innerHTML=`<div class="seq">${seq.map(x=>`<span style="color:${x.co}">${x.sh}</span>`).join('')}<span class="q">?</span></div>`;
+  st.appendChild(opts(c.vals,i=>this.pick(c,i),x=>`<span style="color:${x.co};font-size:24px">${x.sh}</span>`))},
+ pick(c,i){const x=c.vals[i];if(x&&x.sh+'|'+x.co===c.ans)hit(15+L()*2);else miss('Not quite',3);later(()=>this.next(c),0)},
+ key(c,k){const i=numKey(k,c.vals.length);if(i>=0){this.pick(c,i);return true}return false}},
+bigger:{start(c){this.next(c)},
+ next(c){const l=L(),mx=10+l*12,mk=()=>{const t=l>=6?rnd(3):l>=3?rnd(2):0;let a=1+rnd(mx),b=1+rnd(mx);if(t===1){if(a<b)[a,b]=[b,a];return{s:a+' \u2212 '+b,v:a-b}}if(t===2){a=2+rnd(3+l);b=2+rnd(9);return{s:a+' \u00D7 '+b,v:a*b}}return{s:a+' + '+b,v:a+b}};
+  let A=mk(),B=mk(),g=0;while((A.v===B.v||Math.abs(A.v-B.v)>Math.max(4,30-l*2))&&g++<80){B=mk()}if(A.v===B.v)B={s:B.s+' + 1',v:B.v+1};
+  c.vals=[A,B];$('#prompt').textContent='Which is bigger?';const st=$('#stage');st.innerHTML='';st.appendChild(opts(c.vals,i=>this.pick(c,i),x=>`<span style="font-size:22px">${x.s}</span>`))},
+ pick(c,i){const [A,B]=c.vals,win=A.v>B.v?0:1;if(i===win)hit(10+L());else miss(c.vals[win].s+' = '+c.vals[win].v,3);later(()=>this.next(c),0)},
+ key(c,k){const i=k==='ArrowLeft'?0:k==='ArrowRight'?1:numKey(k,2);if(i>=0){this.pick(c,i);return true}return false}},
 };
 // test hooks
 window.Brainspark={get state(){return S},get cur(){return cur},start:startGame,daily:startDaily,finish:()=>{if(cur)cur.left=0;if(cur)endGame()},impl:IMPL,home:goHome,reload:()=>{S=load();renderHome()}};
